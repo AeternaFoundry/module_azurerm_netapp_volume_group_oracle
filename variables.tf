@@ -41,6 +41,12 @@ Required:
         - volume_path (required)
         - volume_spec_name (required)
         - zone (optional)
+Optional:
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -87,6 +93,12 @@ EOT
       volume_spec_name              = string
       zone                          = optional(string)
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -104,5 +116,198 @@ EOT
     ])
     error_message = "Each export_policy_rule list must contain between 1 and 5 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        can(regex("^[a-zA-Z][-_\\da-zA-Z]{0,63}$", v.name))
+      )
+    ])
+    error_message = "must be between 1 and 64 characters in length and start with letters and contains only letters, numbers, underscore or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        length(v.resource_group_name) <= 90
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        !endswith(v.resource_group_name, ".")
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        length(v.resource_group_name) != 0
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        can(regex("^[-_\\da-zA-Z]{3,64}$", v.account_name))
+      )
+    ])
+    error_message = "must be between 3 and 64 characters in length and contains only letters, numbers, underscore or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        length(v.group_description) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        can(regex("^[a-zA-Z][\\w-]{2,11}$", v.application_identifier))
+      )
+    ])
+    error_message = "`application_identifier` must be between 3 and 12 characters, may contain alphanumerics, hyphens, and underscores, and must begin with a letter."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (can(regex("^[a-zA-Z][-_\\da-zA-Z]{0,63}$", item.name)))])
+      )
+    ])
+    error_message = "must be between 1 and 64 characters in length and start with letters and contains only letters, numbers, underscore or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.zone == null || (length(item.zone) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (contains(["ora-data1", "ora-data2", "ora-data3", "ora-data4", "ora-data5", "ora-data6", "ora-data7", "ora-data8", "ora-log", "ora-log-mirror", "ora-binary", "ora-backup"], item.volume_spec_name))])
+      )
+    ])
+    error_message = "must be one of: ora-data1, ora-data2, ora-data3, ora-data4, ora-data5, ora-data6, ora-data7, ora-data8, ora-log, ora-log-mirror, ora-binary, ora-backup"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (can(regex("^[a-zA-Z][-\\da-zA-Z]{0,79}$", item.volume_path)))])
+      )
+    ])
+    error_message = "must be between 1 and 80 characters in length and start with letters and contains only letters, numbers or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (contains(["Premium", "Standard", "Ultra", "Flexible"], item.service_level))])
+      )
+    ])
+    error_message = "must be one of: Premium, Standard, Ultra, Flexible"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (alltrue([for x in item.protocols : contains(["NFSv4.1", "NFSv3"], x)]))])
+      )
+    ])
+    error_message = "must be one of: NFSv4.1, NFSv3"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (contains(["ntfs", "unix"], item.security_style))])
+      )
+    ])
+    error_message = "must be one of: ntfs, unix"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.storage_quota_in_gb >= 100 && item.storage_quota_in_gb <= 102400)])
+      )
+    ])
+    error_message = "must be between 100 and 102400"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.throughput_in_mibps >= 0.1)])
+      )
+    ])
+    error_message = "must be at least 0.1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (alltrue([for item in item.export_policy_rule : (item.rule_index >= 1 && item.rule_index <= 5)]))])
+      )
+    ])
+    error_message = "must be between 1 and 5"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (alltrue([for item in item.export_policy_rule : (length(item.allowed_clients) > 0)]))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.tags == null || (length(item.tags) <= 50))])
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.network_features == null || (contains(["Basic", "Basic_Standard", "Standard", "Standard_Basic"], item.network_features)))])
+      )
+    ])
+    error_message = "must be one of: Basic, Basic_Standard, Standard, Standard_Basic"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.data_protection_replication == null || (item.data_protection_replication.endpoint_type == null || (contains(["dst", "src"], item.data_protection_replication.endpoint_type))))])
+      )
+    ])
+    error_message = "must be one of: dst, src"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.data_protection_replication == null || (contains(["10minutes", "daily", "hourly"], item.data_protection_replication.replication_frequency)))])
+      )
+    ])
+    error_message = "must be one of: 10minutes, daily, hourly"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_oracles : (
+        alltrue([for item in v.volume : (item.encryption_key_source == null || (contains(["Microsoft.KeyVault", "Microsoft.NetApp"], item.encryption_key_source)))])
+      )
+    ])
+    error_message = "must be one of: Microsoft.KeyVault, Microsoft.NetApp"
+  }
+  # Note: 15 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
