@@ -263,10 +263,10 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volume_group_oracles : (
-        alltrue([for item in v.volume : (item.storage_quota_in_gb >= 100 && item.storage_quota_in_gb <= 102400)])
+        alltrue([for item in v.volume : (item.storage_quota_in_gb >= 50 && item.storage_quota_in_gb <= 102400)])
       )
     ])
-    error_message = "must be between 100 and 102400"
+    error_message = "must be between 50 and 102400"
   }
   validation {
     condition = alltrue([
